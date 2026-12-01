@@ -83,6 +83,8 @@ A Helm chart to deploy WordPress in Kubernetes
 | nameOverride | string | `""` |  |
 | nginx.livenessProbe | object | `{}` |  |
 | nginx.pullPolicy | string | `"Always"` |  |
+| nginx.protectedUploads.enabled | bool | `false` | Require a WordPress login for every file under `path`. nginx asks /auth-check.php (auth_request) before it sends a file, and answers 401 with /login-required.html when the visitor is not logged in. Both files must exist in the web root of the site image. The nginx image must include the auth_request module, without it nginx does not start. |
+| nginx.protectedUploads.path | string | `"/app/uploads/"` | Path of the uploads directory. Bedrock: /app/uploads/. Plain WordPress: /wp-content/uploads/. |
 | nginx.readinessProbe | object | `{}` |  |
 | nginx.repository | string | `"digitalist/nginx"` |  |
 | nginx.resources.limits.cpu | string | `"200m"` |  |
