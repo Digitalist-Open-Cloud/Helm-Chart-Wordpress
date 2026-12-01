@@ -154,6 +154,24 @@ data:
       fastcgi_temp_path         /tmp/fastcgi_temp 1 2;
       uwsgi_temp_path           /tmp/uwsgi_temp 1 2;
       scgi_temp_path            /tmp/scgi_temp 1 2;
+{{- if .Values.nginx.protectedUploads.enabled }}
+
+      # Value of the WordPress login cookie. Empty if the cookie is missing or does not have
+      # the WordPress shape (user|expiry|token|signature, with | sent as %7C).
+      map $http_cookie $wp_login {
+        default "";
+        "~wordpress_logged_in_[0-9a-f]{32}=(?<v>[^;]+%7C[0-9]+%7C[A-Za-z0-9]+%7C[0-9a-f]{64})" $v;
+      }
+
+      # Browser cache rule per file type. This list only controls caching, not access.
+      map $uri $uploads_cache {
+        default                                    "private, max-age=86400";
+        "~*\.(pdf|docx?|xlsx?|pptx?|csv|txt|zip)$" "private, no-cache";
+      }
+
+      # Stored answers of the login check. /tmp is a writable volume in the nginx container.
+      fastcgi_cache_path /tmp/nginx-auth keys_zone=auth:2m inactive=60m max_size=20m use_temp_path=off;
+{{- end }}
 
       server {
           listen [::]:8080 default_server;
@@ -284,6 +302,57 @@ data:
               # Retry with a stripped hash or return 404 if the rewritten file could not be found
               try_files $uri =404;
           }
+{{- if .Values.nginx.protectedUploads.enabled }}
+
+          # Every file under uploads needs a positive login check first.
+          # ^~ means the regex rules of this server no longer apply to uploads.
+          location ^~ {{ .Values.nginx.protectedUploads.path }} {
+              auth_request /_auth_check;
+              error_page 401 /login-required.html;
+              add_header Cache-Control $uploads_cache;
+              # add_header in a location replaces the http-level list, so repeat it.
+              add_header X-Frame-Options SAMEORIGIN;
+
+              # Replaces the server-wide ban on PHP files in uploads, which ^~ switches off here.
+              location ~* \.php$ {
+                  deny all;
+              }
+          }
+
+          # Sent as the body of the 401 answer. Not reachable by its own address.
+          location = /login-required.html {
+              internal;
+              add_header Cache-Control "no-store" always;
+              add_header X-Frame-Options SAMEORIGIN always;
+          }
+
+          # Only nginx may run the check file.
+          location = /auth-check.php {
+              internal;
+          }
+
+          # Side request only. A visitor cannot open this address.
+          location = /_auth_check {
+              internal;
+
+              # No usable cookie: PHP is not started.
+              if ($wp_login = "") { return 401; }
+
+              include fastcgi_params;
+              fastcgi_pass 127.0.0.1:9000;
+              fastcgi_param SCRIPT_FILENAME $document_root/auth-check.php;
+              fastcgi_pass_request_body off;
+              fastcgi_param CONTENT_LENGTH "";
+
+              # Yes is reused for 60 minutes, no for 30 seconds. One entry per login cookie.
+              fastcgi_cache auth;
+              fastcgi_cache_key $wp_login;
+              fastcgi_cache_valid 204 60m;
+              fastcgi_cache_valid 401 30s;
+              fastcgi_cache_lock on;
+              fastcgi_ignore_headers Cache-Control Expires Set-Cookie;
+          }
+{{- end }}
 {{- range .Values.nginx.stripPrefixes }}
           ## prefix found
           location = /{{ . }} {

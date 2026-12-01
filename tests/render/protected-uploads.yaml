@@ -1,0 +1,5 @@
+# Render combination: login check for files under the uploads path.
+nginx:
+  protectedUploads:
+    enabled: true
+    path: /wp-content/uploads/
