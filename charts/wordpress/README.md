@@ -1,6 +1,6 @@
 # wordpress
 
-![Version: 0.3.3](https://img.shields.io/badge/Version-0.3.3-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.0](https://img.shields.io/badge/AppVersion-1.0-informational?style=flat-square)
+![Version: 0.3.6](https://img.shields.io/badge/Version-0.3.6-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 1.0](https://img.shields.io/badge/AppVersion-1.0-informational?style=flat-square)
 
 A Helm chart to deploy WordPress in Kubernetes
 
@@ -82,9 +82,9 @@ A Helm chart to deploy WordPress in Kubernetes
 | minioClientDownload | string | `"https://dl.min.io/aistor/mc/release/linux-amd64/mc"` |  |
 | nameOverride | string | `""` |  |
 | nginx.livenessProbe | object | `{}` |  |
-| nginx.pullPolicy | string | `"Always"` |  |
 | nginx.protectedUploads.enabled | bool | `false` | Require a WordPress login for every file under `path`. nginx asks /auth-check.php (auth_request) before it sends a file, and answers 401 with /login-required.html when the visitor is not logged in. Both files must exist in the web root of the site image. The nginx image must include the auth_request module, without it nginx does not start. |
 | nginx.protectedUploads.path | string | `"/app/uploads/"` | Path of the uploads directory. Bedrock: /app/uploads/. Plain WordPress: /wp-content/uploads/. |
+| nginx.pullPolicy | string | `"Always"` |  |
 | nginx.readinessProbe | object | `{}` |  |
 | nginx.repository | string | `"digitalist/nginx"` |  |
 | nginx.resources.limits.cpu | string | `"200m"` |  |
@@ -96,7 +96,7 @@ A Helm chart to deploy WordPress in Kubernetes
 | nginx.securityContext.privileged | bool | `false` |  |
 | nginx.securityContext.runAsUser | int | `65532` | Uid of the digitalist/nginx image's own nonroot user, which owns its pre-created /var/lib/nginx directories; other uids get a Permission denied error there. |
 | nginx.stripPrefixes | list | `[]` |  |
-| nginx.tag | string | `"1.31.9-2"` |  |
+| nginx.tag | string | `"1.31.11-1"` |  |
 | nodeSelector | object | `{}` |  |
 | podAnnotations | object | `{}` |  |
 | podSecurityContext.fsGroup | int | `82` |  |
